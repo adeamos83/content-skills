@@ -44,24 +44,35 @@ Adjust the lists to the user's own rules. The split is the part to keep.
 
 | Gate | Type | What it checks |
 |------|------|----------------|
-| `banned-phrase` | Hard | Any phrase from the user's banned list, matched without regard to case |
+| `banned-phrase` | Hard | Any phrase from the user's banned list, matched without regard to case as a whole word or whole phrase ("unlock" does not match "unlocked" unless "unlocked" is listed) |
 | `banned-character` | Hard | Characters the house style forbids (for example the em dash, U+2014, or the en dash, U+2013) |
-| `real-name` | Hard | Names from a do-not-name list (clients, partners, private people) |
-| `untraced-number` | Hard | A number in the copy that does not appear in the source material supplied with it |
-| `leaked-label` | Hard | An internal label or draft marker left in the text ("Option 2:", "DRAFT") |
-| `cta-count` | Soft | More than one call to action, counted against a list of ask phrases and links. Soft because the right number of asks depends on the format |
+| `real-name` | Hard | Names from a do-not-name list (clients, partners, private people), matched the same way as banned phrases |
+| `untraced-number` | Hard | A number token in the copy that does not appear as a whole token in the source material supplied with it. Digits only. Spelled-out numbers (three) are out of scope |
+| `leaked-label` | Hard | An internal label or draft marker left in the text ("Option 2:", "DRAFT"), matched by regex |
+| `cta-count` | Soft | More asks than the limit. An ask is one match of an ask phrase ("sign up", "message me", "dm me"). A link in the same sentence as a matched phrase is part of that ask. A link in a sentence with no matched phrase is one ask. Soft because the right number of asks depends on the format |
 | `length` | Soft | Over the limit for the declared type. For a thread or carousel, measure each block on its own |
 | `capitalization` | Soft | First character is lowercase. Judge only the first token |
 | `first-line-alone` | Soft | The second line is not blank, where the format needs the first line to stand by itself |
-| `reading-level` | Soft | A Flesch-Kincaid grade level, computed in code, above the target. The target grade is a stated choice set in the rules file, not a standard |
+| `reading-level` | Soft | A Flesch-Kincaid grade level, computed in code, more than 0.5 above the target. The target grade is a stated choice set in the rules file, not a standard |
 | `pattern` family | Soft | Regex checks for habits the user wants flagged (hashtags, engagement bait, stock openers). Each pattern reports its own name |
+
+### Exact rules
+
+A gate is only mechanical if two scripts written from the rules file give the same answer. The rules file states each of these, and the script follows them as written:
+
+- **Phrase matching** (`banned-phrase`, `real-name`, ask phrases): case-insensitive, whole word or whole phrase. A match may not touch a letter, digit, or underscore on either side. A space in a phrase matches any run of spaces or tabs.
+- **Regex gates** (`leaked-label`, the `pattern` family): each pattern has a `regex` and a `flags` key. `m` is multiline (`^` and `$` match at the start and end of every line) and `i` is case-insensitive. The default when `flags` is left out is `"mi"`. Set `flags: "m"` to keep a pattern case-sensitive, for example so "DRAFT" matches and "first draft" does not. Keep patterns to syntax that works the same in the script's language. In Ruby, `^` and `$` are always multiline, so do not map `m` to Ruby's own `m` option.
+- **`untraced-number`**: tokens come from one digit regex in the rules file (digits, optional leading `$`, comma groups, decimals, optional suffix `%`, `x`, `k`, or `m`). Normalize each token (strip commas, lowercase the suffix), then compare whole tokens against the set of tokens from the source. So 6 does not match 2026, and `$40` does not match a bare 40. Four-digit years are skipped only when the rules file sets `exclude_years: true`. Spelled-out numbers (three, forty) are out of scope. This gate does not see them, so the grader or a person checks those.
+- **`cta-count`**: split the copy into sentences with the regex in the rules file. In each sentence, count the matched ask phrases. If a sentence has none, count its links. Warn when the total is above `max`.
+- **`reading-level`**: Flesch-Kincaid grade = 0.39 × (words / sentences) + 11.8 × (syllables / words) - 15.59. Words are runs of letters. Sentences use the same split as `cta-count`. Syllables per word: count the groups of consecutive vowels (a, e, i, o, u, y), subtract 1 if the word ends in "e" after a consonant, minimum 1. Warn only when the grade is above `max_grade` + `margin` (0.5 in the example), so copy that sits right at the target does not trip the gate.
+- **`length`**: characters are Unicode code points and words are runs of non-whitespace, counted after trimming trailing whitespace. A thread or carousel is split on the `block_separator` in the rules file.
 
 ## Procedure
 
 1. **Collect the rules.** Read `copy-gates.yml` if it exists. If it does not, read the user's style rules, banned list, and platform limits, ask for anything missing (the banned list, the do-not-name list, the length limit for each content type), and write the rules file.
 2. **Sort each rule.** Can code decide it with no judgment? If not, it goes to the grader, not here. If it can, is it integrity (hard) or style (soft)? Record the answer by putting the rule under `hard` or `soft` in the rules file.
 3. **Write each gate as a small function in the one script file.** Input: the text, its declared type, and any source material. Output: a list of failures, each with the gate name, the offending text, and its position. One gate, one name, so a repair step knows what to fix.
-4. **Add a self test.** For each gate keep at least one string that must fail and one that must pass, stored in the rules file. Run the self test before trusting any result. A gate that has never been seen to fail is not known to work.
+4. **Add a self test.** For each gate keep at least one string that must fail and one that must pass, stored in the rules file. The example file has both for all eleven gates, and for each pattern in the `pattern` family. Each entry runs only its own gate, and can carry a `type` and a `source` when the gate needs them. When you add a gate or a pattern, add its two strings in the same edit. Run the self test before trusting any result. A gate that has never been seen to fail is not known to work.
 5. **Run the gates on the copy.** Count characters and words in code. Do not ask a model to count.
 6. **Triage.** Split the failures into hard and soft. Apply the waive list (see below). Then decide:
    - Any hard failure: repair if the repair is mechanical, otherwise return the copy to the writer with the gate names.

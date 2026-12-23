@@ -49,7 +49,7 @@ Notes on choosing:
 2. **Match material to mechanics.** For each mechanic, ask whether the material meets its "Needs" column. Cross out the ones it cannot support.
 3. **Pick up to two mechanics.** Choose the ones with the strongest material. All three variations come from those one or two mechanics.
 4. **Write three variations.** Each variation uses one of the picked mechanics, or both combined in one line. Build each from the specifics, in the user's own vocabulary. Put the most concrete element (the number, the named audience, the claim) as early in the line as it will go.
-5. **Run the cut-off check.** Read only the first five words of each variation. Is there a reason to keep going in those five words? Then read only what the platform shows before it truncates. Does the point survive? If the line opens with setup ("So today I want to", "Here is something"), move the strong part forward and delete the setup.
+5. **Run the cut-off check.** Read only the first five words of each variation. Is there a reason to keep going in those five words? Then read only what the platform shows before it truncates. As a rough guide, about the first 200 characters show on LinkedIn and about the first 125 on Instagram. These numbers are approximate and they change, so check the platform. Does the point survive? If the line opens with setup ("So today I want to", "Here is something"), move the strong part forward and delete the setup.
 6. **Run the honesty check.** Does the body deliver what the line promises? Is every number and claim in the line true and traceable to the user's material? If not, rewrite or drop the variation.
 7. **Run the standalone check.** Could the line be posted alone and still make sense? If it only works with the body beneath it, it is leaning on the body.
 8. **Return the strongest, plus two alternates.** Name the mechanic for each. If another step in a workflow called this skill, return all three and let it choose.
@@ -58,7 +58,7 @@ Notes on choosing:
 
 - **Concrete beats general.** "31 bars in a day" beats "a lot more sales", when 31 is the true count.
 - **Strongest element first.** Cut warm-up words from the front.
-- **One idea.** Do not stack two hooks in one line.
+- **One promise per line.** Two mechanics can share a line, but the line makes one promise to the reader.
 - **No stock openers.** Nothing that could sit in front of any post on any topic.
 - **No false urgency or fake secrets.** If nobody is hiding it, do not say they are.
 - **Vary across a batch.** If five posts in a row use the same mechanic, the feed reads as a formula.

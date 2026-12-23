@@ -38,17 +38,17 @@ If the grader is running in the same session that wrote the draft, say so in the
 2. **Load context.** Now, and not before, read the style guide and facts file, if they exist.
 3. **Check the automatic fails.** Any one of these fails the draft, whatever its score:
    - It failed the cold reader check.
-   - It states a fact, number, or story that is not in the facts file or the supplied source. If there is no facts file, list each claim as "unverified" instead of failing.
+   - It states a checkable fact that is not in the facts file or the supplied source. A checkable fact is a number, a named entity (a person, company, product, or place), an outcome, or a quote. Minor color details (a pronoun, an everyday object in a scene) are not checkable facts. They never trigger this fail and they are not penalized in the score. If there is no facts file, list each checkable fact as "unverified" instead of failing.
    - It attacks a named person. Strong feeling aimed at a problem is fine.
    - It breaks a hard rule in the user's style guide.
 4. **Score the rubric.** Score each dimension from 1 to 10. Give a one-line reason for any score under 8.
 
    | Dimension | Weight | What to look for |
    |-----------|--------|------------------|
-   | Opening | 30% | Does the first line give a reason to read the second? Does it still work if the feed cuts it off early? |
+   | Opening | 30% | Does the first line give a reason to read the second? Does it still work if the feed cuts it off early? As a rough guide, about the first 200 characters show on LinkedIn and about the first 125 on Instagram. These numbers are approximate and they change, so check the platform. |
    | Clear to a stranger | 25% | Uses the cold reader answers. One idea, no undefined terms, a reader can repeat the point back |
-   | Specific and true | 20% | Concrete details in place of general claims. Every detail traceable to the facts file |
-   | Point of view | 15% | Says something a reader could agree or disagree with. Sounds like this author per the style guide |
+   | Specific and true | 20% | Concrete details in place of general claims. Score how concrete the draft is. An untraced checkable fact is an automatic fail (step 3), so do not also lower this score for it. Minor color details need no source |
+   | Point of view | 15% | Says something a reader could agree or disagree with. Sounds like this author per the style guide. When there is no style guide, score the first clause only |
    | Fit for the platform | 10% | Length, layout, and one clear ask (or none) suited to where it will be posted |
 
    The weights are a stated choice, not a measured law. If the user supplies their own weights, use those and print them.
@@ -94,8 +94,8 @@ Result: [pass / fail]
 Math: (0.30 × a) + (0.25 × b) + (0.20 × c) + (0.15 × d) + (0.10 × e) = [X.XX]
 
 ## Claims
-| Claim | In facts file |
-|-------|---------------|
+| Claim | In facts file / unverified |
+|-------|----------------------------|
 
 ## Fixes, biggest first
 1. Line: "[exact quote]"

@@ -10,8 +10,22 @@ content_types:
     max_chars: 280
   thread:
     max_chars_per_block: 280
+    # A block ends at a line that holds only "---". Each block is measured alone.
+    block_separator: "\n---\n"
   email:
     max_words: 200
+  subject_line:
+    max_chars: 50
+
+# Matching rules used below (the script must follow them exactly):
+# - Phrase lists (banned-phrase, real-name, ask_phrases): case-insensitive, whole word
+#   or whole phrase. A match may not touch a letter, digit, or underscore on either
+#   side, so "unlock" does not match "unlocked" unless "unlocked" is listed too. A
+#   space in a phrase matches any run of spaces or tabs.
+# - Regex gates: each pattern has a regex and a flags string. Flags: m = multiline
+#   (^ and $ match at the start and end of every line), i = case-insensitive. When
+#   flags is left out the default is "mi". Write "" for no flags.
+# - Characters are Unicode code points. Words are runs of non-whitespace.
 
 hard:
   banned-phrase:
@@ -31,41 +45,142 @@ hard:
   untraced-number:
     # Needs source material passed in with the copy. Without it: "not run".
     enabled: true
+    # A number token is one match of token_regex (no flags), in the copy and in the
+    # source alike: digits, optional leading $, optional comma groups and decimals,
+    # optional suffix %, x, k, or m. Digits inside a word (B2B) are not tokens.
+    token_regex: "(?<![A-Za-z0-9])\\$?[0-9]+(,[0-9]{3})*(\\.[0-9]+)?(%|[xXkKmM](?![A-Za-z]))?"
+    # Each token is normalized, then compared as a whole token against the set of
+    # normalized source tokens. So 6 does not match 2026, and $40 or 40% does not
+    # match a bare 40.
+    normalize:
+      strip_commas: true
+      lowercase_suffix: true
+    # When true, a bare 4-digit token from 1900 to 2099 (no $, %, or suffix) is
+    # treated as a year and skipped. When false or missing, years are checked.
+    exclude_years: true
+    # Spelled-out numbers (three, forty) are out of scope for this gate.
   leaked-label:
     patterns:
-      - "^Option [0-9]+:"
-      - "\\bDRAFT\\b"
+      - regex: "^Option [0-9]+:"
+        flags: "mi"
+      # No i flag here: "DRAFT" is a label, "draft" is an ordinary word.
+      - regex: "\\bDRAFT\\b"
+        flags: "m"
 
 soft:
   cta-count:
     max: 1
+    # An ask is one match of an ask phrase. A link in the same sentence as a matched
+    # phrase is part of that ask. A link in a sentence with no matched phrase is one
+    # ask by itself. The gate warns when the number of asks is above max.
     ask_phrases:
       - "sign up"
       - "follow for more"
       - "link in bio"
+      - "message me"
+      - "dm me"
     count_links: true
+    link_regex: "https?://[^\\s]+"
+    # Sentences are the pieces left after splitting on this regex (no flags).
+    sentence_split_regex: "(?<=[.!?])[ \\t]+|\\n+"
   length:
+    # Reads the limit for the declared type from content_types. Trailing whitespace
+    # is trimmed before counting. Warns when the count is above the limit.
     enabled: true
   capitalization:
+    # The first token is the first run of non-whitespace. Warns only when its first
+    # character is a lowercase letter. A token that starts with a digit or symbol passes.
     first_token_only: true
   first-line-alone:
+    # Warns when the text has a second line and that line is not blank.
     applies_to:
       - post
   reading-level:
+    # grade = 0.39 * (words / sentences) + 11.8 * (syllables / words) - 15.59
+    # Words: matches of [A-Za-z]+('[A-Za-z]+)? (numbers are not words).
+    # Sentences: pieces from cta-count's sentence_split_regex that hold at least
+    # one word. Minimum 1.
+    # Syllables per word: lowercase it, count the groups of consecutive vowels
+    # (a, e, i, o, u, y), subtract 1 if the word ends in "e" after a consonant,
+    # minimum 1.
     formula: flesch-kincaid-grade
     max_grade: 8
+    # Warn only when grade is above max_grade + margin.
+    margin: 0.5
   pattern:
-    hashtag: "#[A-Za-z0-9_]+"
-    stock-opener: "^(So today|Here is something)"
+    hashtag:
+      regex: "#[A-Za-z0-9_]+"
+      flags: "mi"
+    stock-opener:
+      regex: "^(So today|Here is something)"
+      flags: "mi"
 
 self_test:
-  # At least one string that must fail and one that must pass, per gate.
+  # At least one string that must fail and one that must pass, per gate. Each entry
+  # runs only its own gate. must_fail and must_pass take one string or a list.
+  # Optional inputs: type (a content type) and source (source material).
   banned-phrase:
     must_fail: "This trick is a game changer."
-    must_pass: "This trick saved me an hour."
+    must_pass:
+      - "This trick saved me an hour."
+      - "The new shelf unlocked more floor space."
+  banned-character:
+    must_fail:
+      - "The oven was hot \u2014 too hot."
+      - "Bake for 30\u201340 minutes."
+    must_pass: "The oven was hot, too hot."
+  real-name:
+    must_fail: "We built this for Example Client Co last spring."
+    must_pass: "We built this for a small bakery last spring."
+  untraced-number:
+    source: "In 2026 the test covered 40 loaves over 2 days and cost $1,200."
+    must_fail:
+      - "We tested 50 loaves."
+      - "We tested 6 loaves."
+      - "It cost 1,200 in total."
+    must_pass:
+      - "We tested 40 loaves in 2 days."
+      - "It cost $1200, and we started in 2024."
+      - "We sell B2B and tested forty loaves."
   leaked-label:
-    must_fail: "Option 2: the short version"
-    must_pass: "The short version"
+    must_fail:
+      - "Option 2: the short version"
+      - "DRAFT The short version"
+    must_pass:
+      - "The short version"
+      - "This is the first draft of the plan."
+  cta-count:
+    must_fail:
+      - "Sign up here. Follow for more."
+      - "Message me for the recipe. The full guide is at https://example.com/guide today."
+    must_pass:
+      - "Sign up at https://example.com/list today."
+      - "The bread was good. DM me for the recipe."
+  length:
+    type: subject_line
+    must_fail: "The one change to our morning bake that cut waste in half"
+    must_pass: "The one change that cut our bake waste"
+  capitalization:
+    must_fail: "we tested the oven twice."
+    must_pass:
+      - "We tested the oven twice."
+      - "40 loaves went in before noon."
+  first-line-alone:
+    type: post
+    must_fail: "The oven was too hot.\nWe turned it down."
+    must_pass:
+      - "The oven was too hot.\n\nWe turned it down."
+      - "The oven was too hot."
+  reading-level:
+    must_fail: "Comprehensive operational documentation necessitates considerable organizational coordination."
+    must_pass: "We baked the bread at dawn. The crust was dark and crisp."
+  pattern:
+    hashtag:
+      must_fail: "Fresh loaves today #bread"
+      must_pass: "Fresh loaves today, number 1 on the shelf."
+    stock-opener:
+      must_fail: "So today I want to talk about ovens."
+      must_pass: "Ovens lie about their temperature."
 
 # Registers may waive soft gates by name. A hard gate named here is ignored.
 waive:
