@@ -1,0 +1,73 @@
+# copy-gates-example.yml
+# An invented example rule set. Copy it to the root of your project as
+# copy-gates.yml and replace every list and number with your own rules.
+# Nothing here is a recommendation. The numbers are stated choices.
+
+version: 1
+
+content_types:
+  post:
+    max_chars: 280
+  thread:
+    max_chars_per_block: 280
+  email:
+    max_words: 200
+
+hard:
+  banned-phrase:
+    phrases:
+      - "game changer"
+      - "unlock"
+  banned-character:
+    # Written as escapes so this file never contains the characters it bans.
+    characters:
+      - "\u2014"
+      - "\u2013"
+  real-name:
+    # Your do-not-name list. These two are placeholders, not real names.
+    names:
+      - "Example Client Co"
+      - "Jordan Example"
+  untraced-number:
+    # Needs source material passed in with the copy. Without it: "not run".
+    enabled: true
+  leaked-label:
+    patterns:
+      - "^Option [0-9]+:"
+      - "\\bDRAFT\\b"
+
+soft:
+  cta-count:
+    max: 1
+    ask_phrases:
+      - "sign up"
+      - "follow for more"
+      - "link in bio"
+    count_links: true
+  length:
+    enabled: true
+  capitalization:
+    first_token_only: true
+  first-line-alone:
+    applies_to:
+      - post
+  reading-level:
+    formula: flesch-kincaid-grade
+    max_grade: 8
+  pattern:
+    hashtag: "#[A-Za-z0-9_]+"
+    stock-opener: "^(So today|Here is something)"
+
+self_test:
+  # At least one string that must fail and one that must pass, per gate.
+  banned-phrase:
+    must_fail: "This trick is a game changer."
+    must_pass: "This trick saved me an hour."
+  leaked-label:
+    must_fail: "Option 2: the short version"
+    must_pass: "The short version"
+
+# Registers may waive soft gates by name. A hard gate named here is ignored.
+waive:
+  loud:
+    - capitalization
